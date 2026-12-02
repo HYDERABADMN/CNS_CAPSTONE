@@ -13,6 +13,16 @@ import { detectClientDeviceInfo, sha256Hex } from '../utils/crypto';
 
 let memorySessionToken: string | null = null;
 
+export function isGitHubPagesHosting(): boolean {
+  return typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io');
+}
+
+function requireConfiguredBackend(): void {
+  if (isGitHubPagesHosting() && !isSupabaseConfigured()) {
+    throw new Error('AegisGate authentication is not configured for this GitHub Pages deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as GitHub Actions repository secrets, then run the Deploy CNS_CAPSTONE workflow again.');
+  }
+}
+
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -161,6 +171,7 @@ export const securityApi = {
   },
 
   async login(params: { email: string; password: string; totpCode?: string }) {
+    requireConfiguredBackend();
     const supabase = getSupabaseClient();
     if (supabase) {
       const device = detectClientDeviceInfo();
