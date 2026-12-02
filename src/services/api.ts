@@ -146,7 +146,9 @@ export const securityApi = {
         },
       });
       if (error) throw new Error(error.message);
-      if (data.user) {
+      // Email-confirmation signups have no access token yet. Provision the profile
+      // after the user verifies their email and signs in, when the JWT is available.
+      if (data.user && data.session) {
         await invokeEdge('secure-register', {
           userId: data.user.id,
           email: params.email,
@@ -187,6 +189,22 @@ export const securityApi = {
           ...device,
         }).catch(() => undefined);
         throw new Error(error.message);
+      }
+
+      // Ensure the profile and default employee role exist after verified sign-in.
+      // This also completes provisioning for users who had to confirm their email.
+      if (data.user) {
+        const metadata = data.user.user_metadata ?? {};
+        await invokeEdge('secure-register', {
+          userId: data.user.id,
+          email: data.user.email ?? params.email,
+          fullName: typeof metadata.full_name === 'string' && metadata.full_name.trim()
+            ? metadata.full_name.trim()
+            : (data.user.email ?? params.email).split('@')[0],
+          department: typeof metadata.department === 'string' && metadata.department.trim()
+            ? metadata.department.trim()
+            : 'Engineering',
+        });
       }
 
       // Check TOTP MFA assurance level if enrolled
