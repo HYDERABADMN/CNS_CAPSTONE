@@ -249,6 +249,33 @@ function seedInitialData(): void {
     );
   }
 
+  // Never expose the repository's documented demo credentials in a public production deployment.
+  // A first production admin is created only from Render's private environment variables.
+  if (process.env.NODE_ENV === 'production') {
+    const userCount = db.prepare('SELECT COUNT(*) as cnt FROM auth_users').get() as { cnt: number };
+    if (userCount.cnt === 0) {
+      const email = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+      const password = process.env.ADMIN_BOOTSTRAP_PASSWORD ?? '';
+      const fullName = process.env.ADMIN_BOOTSTRAP_NAME?.trim() || 'AegisGate Administrator';
+      if (email && password) {
+        if (password.length < 10 || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+          throw new Error('ADMIN_BOOTSTRAP_PASSWORD must be at least 10 characters and include uppercase, number, and symbol.');
+        }
+        const adminId = crypto.randomUUID();
+        db.prepare('INSERT INTO auth_users (id, email, password_hash, email_verified, created_at) VALUES (?, ?, ?, 1, ?)')
+          .run(adminId, email, hashPassword(password), now);
+        db.prepare('INSERT INTO profiles (id, email, full_name, department, job_title, account_status, mfa_enabled, last_login_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
+          .run(adminId, email, fullName, 'Security Architecture & SOC', 'Security Administrator', 'active', now, now, now);
+        db.prepare('INSERT INTO user_roles (id, user_id, role, assigned_by, assigned_at) VALUES (?, ?, ?, ?, ?)')
+          .run(crypto.randomUUID(), adminId, 'admin', adminId, now);
+        console.log('Production bootstrap administrator created.');
+      } else {
+        console.warn('No production administrator exists. Set ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD in the hosting environment, then restart.');
+      }
+    }
+    return;
+  }
+
   const userCount = db.prepare('SELECT COUNT(*) as cnt FROM auth_users').get() as { cnt: number };
   if (userCount.cnt === 0) {
     const adminId = '00000000-0000-4000-a000-000000000001';
