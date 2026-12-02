@@ -1,0 +1,6 @@
+{
+  "name": "AegisGate — Enterprise Web Security Platform",
+  "description": "Enterprise cybersecurity web application protecting against Man-in-the-Middle (MITM), Session Hijacking, and Replay Attacks with Supabase Auth, RLS, TOTP MFA, and server-side atomic nonce validation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
