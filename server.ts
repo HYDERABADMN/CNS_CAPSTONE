@@ -20,7 +20,7 @@ dotenv.config();
 initDatabase();
 
 const SESSION_COOKIE_NAME = 'aegis_session';
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 
 interface SessionContext {
   userId: string;
