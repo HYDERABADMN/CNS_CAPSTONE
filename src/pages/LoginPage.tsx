@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { Eye, EyeOff, KeyRound, Lock, Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { securityApi } from '../services/api';
+import { isGitHubPagesHosting, securityApi } from '../services/api';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid enterprise email address'),
@@ -102,6 +102,12 @@ export default function LoginPage() {
             </div>
           )}
 
+          {isGitHubPagesHosting() && !securityApi.isSupabaseMode() && (
+            <div className="mb-4 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-200">
+              Authentication service is not connected. The site is hosted on GitHub Pages, which cannot run the local Express login API. Configure the Supabase URL and anon key in GitHub Actions repository secrets, then redeploy.
+            </div>
+          )}
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1.5">Enterprise Email</label>
@@ -169,7 +175,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {!securityApi.isSupabaseMode() && (
+          {!securityApi.isSupabaseMode() && !isGitHubPagesHosting() && (
             <div className="mt-6 pt-5 border-t border-slate-800">
               <p className="text-xs font-medium text-slate-400 mb-2.5">
                 Capstone Demonstration Accounts (Local Security Engine)
