@@ -36,6 +36,9 @@ jobs:
         run: bun run lint
 
       - name: Build static site
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: bun run build
 
       - name: Prepare GitHub Pages SPA fallback
